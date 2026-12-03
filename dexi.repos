@@ -38,7 +38,7 @@ repositories:
   dexi_camera:
     type: git
     url: https://github.com/DroneBlocks/dexi_camera
-    version: dc524885141a6a61e1c7b17e695ac9f136bfd54e
+    version: camera/mediamtx-bridge  # lite image test: MediaMTX bridge + config generator
 
   dexi_yolo:
     type: git

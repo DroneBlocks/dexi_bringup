@@ -25,6 +25,7 @@ def generate_launch_description():
     ld.add_action(DeclareLaunchArgument('keyboard_control', default_value='false', description='Enable keyboard teleop control'))
     ld.add_action(DeclareLaunchArgument('rosbridge', default_value='true', description='Enable ROS bridge'))
     ld.add_action(DeclareLaunchArgument('camera', default_value='true', description='Enable camera'))
+    ld.add_action(DeclareLaunchArgument('camera_backend', default_value='camera_ros', description='camera_ros, or mediamtx (MediaMTX owns the camera; mediamtx_bridge republishes its MJPEG stream)'))
     ld.add_action(DeclareLaunchArgument('camera_width', default_value='640', description='Camera width'))
     ld.add_action(DeclareLaunchArgument('camera_height', default_value='480', description='Camera height'))
     ld.add_action(DeclareLaunchArgument('camera_format', default_value='XRGB8888', description='Camera format'))
@@ -50,6 +51,9 @@ def generate_launch_description():
     camera_height = LaunchConfiguration('camera_height')
     camera_format = LaunchConfiguration('camera_format')
     camera_jpeg_quality = LaunchConfiguration('camera_jpeg_quality')
+    camera_backend = LaunchConfiguration('camera_backend')
+    use_camera_ros = IfCondition(PythonExpression(["'", camera, "' == 'true' and '", camera_backend, "' == 'camera_ros'"]))
+    use_mediamtx = IfCondition(PythonExpression(["'", camera, "' == 'true' and '", camera_backend, "' == 'mediamtx'"]))
     yolo = LaunchConfiguration('yolo')
     yolo_model = LaunchConfiguration('yolo_model')
     yolo_classes = LaunchConfiguration('yolo_classes')
@@ -142,9 +146,24 @@ def generate_launch_description():
             'frame_id': 'camera',
             'camera_name': 'cam0'
         }],
-        condition=IfCondition(camera)
+        condition=use_camera_ros
     )
     ld.add_action(camera_node)
+    # MediaMTX owns the camera (mediamtx.service): H.264 for viewers, 10 fps MJPEG for ROS.
+    # The bridge publishes it on the same topics camera_ros uses.
+    camera_bridge = Node(
+        package='dexi_camera',
+        executable='mediamtx_bridge.py',
+        name='cam0',
+        parameters=[{
+            'camera_info_file': os.path.join(get_package_share_directory('dexi_camera'), 'config', 'picam_2.1_csi.yaml'),
+            'width': camera_width,
+            'height': camera_height,
+            'frame_id': 'camera',
+        }],
+        condition=use_mediamtx
+    )
+    ld.add_action(camera_bridge)
     
     # Image throttle node for 2fps compressed images - for AprilTag detection.
     # AprilTag JPEG-decodes every frame it receives, so its CPU cost scales
