@@ -23,7 +23,7 @@ repositories:
   dexi_offboard:
     type: git
     url: https://github.com/DroneBlocks/dexi_offboard
-    version: c4227f68ea4f215cb2fbf0061a7006fdf6191a48
+    version: bdfb5cf38fd4dd1800f0ad7ba052815545d22f83
 
   dexi_apriltag:
     type: git
